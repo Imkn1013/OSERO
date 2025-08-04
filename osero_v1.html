@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+</head>
+<body>
+  <canvas id="canvas" width="500" height="500"></canvas>
+  <script>
+    let field=[];
+    const mode=0;
+    for(let i=0;i<8;i++){
+     field.push([2,2,2,2,2,2,2,2]);
+   }
+    field[3][3]=1;
+    field[4][4]=1;
+    field[3][4]=0;
+    field[4][3]=0;
+    
+    
+    
+    if(mode==1){
+      var turn=true;
+      var me=0;
+    }
+    if(mode==0){
+      if(confirm("先攻がいい？")){
+        var turn=true;
+        var me=0;
+      }else{
+        field[2][3]=0;
+        field[3][3]=0;
+        //console.log(field[3][3]);
+        var turn=true;
+        var me=1;
+      }
+    }
+    
+    
+    
+    const size=5;
+  const canvas = document.getElementById("canvas");
+  const ctx = canvas.getContext("2d");
+    ctx.fillStyle="black";
+   ctx.fillRect(0,0,size*73,size*73)
+    
+    ctx.beginPath();
+    ctx.fillStyle="black";
+    ctx.arc(size*5, size*5, size*3.5, 0, 2 * Math.PI);
+    ctx.closePath();
+    ctx.fill();
+    
+   
+    const draw=function(fields){
+    for(let i=0;i<64;i++){
+      const hori=i%8;
+      const ver=(i-i%8)/8;
+        ctx.fillStyle="lime";
+      ctx.fillRect(size+hori*size*9,size+ver*size*9,size*8,size*8);
+      if(fields[hori][ver]!==2){
+        ctx.beginPath();
+        if(fields[hori][ver]==0){
+          ctx.fillStyle="black";
+        }
+        if(fields[hori][ver]==1){
+          ctx.fillStyle="white";
+        }
+        ctx.arc(size*5+hori*size*9, size*5+ver*size*9, size*3.5, 0, 2 * Math.PI);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    };
+    
+    draw(field);
+    
+    const dir={
+      0:[-1,-1],1:[-1,0],2:[-1,1],3:[0,-1],4:[0,1],5:[1,-1],6:[1,0],7:[1,1]
+    };
+    
+    let clicked=true;
+    let computing=false;
+    
+    canvas.addEventListener('click', (event) => {
+  rect = canvas.getBoundingClientRect();
+  if( ((event.clientX-rect.left)%(size*9))>size && ((event.clientY-rect.top)%(size*9))>size && (event.clientY-rect.top)<(size*73) && (event.clientX-rect.left)<(size*73)){
+    const x = Math.floor((event.clientX-rect.left) / (size*9));
+    const y = Math.floor((event.clientY-rect.top) / (size*9));
+    //console.log(x,y);
+    clicked=true;
+    put(x,y,field);
+    }
+});
+   
+    
+      let reversible=false;
+    const put=function(X,Y,area){
+    if(turn==true&&area[X][Y]==2){
+      
+      reversible=false;
+      for(let i=0;i<8;i++){
+        
+        let time=1;
+        while(true){
+          if(X+dir[i][0]*time<0 || X+dir[i][0]*time>7 || Y+dir[i][1]*time<0 || Y+dir[i][1]*time>7){
+            break;
+          }
+          const next=area[X+dir[i][0]*time][Y+dir[i][1]*time];
+          if(next==undefined){
+          break;
+         }
+         if(time==1 && next==me){
+          break;
+         }
+          if(next==2){
+          break;
+         }
+         if(time!==1&&next==me){
+          for(let k=0;k<time;k++){
+           area[X+dir[i][0]*k][Y+dir[i][1]*k]=me;
+          }
+           if(area==field){
+           draw(area);
+           }
+           reversible=true;
+           break;
+         }
+         time++;
+        }
+      }
+      if(reversible==true){
+        if(computing==true){
+          computing=false;
+          return;
+        }
+        if(mode==1){
+          me=(me+1)%2;
+        }
+        if(mode==0){
+          me=(me+1)%2;
+          //console.log("changed1");
+          //console.log(me);
+          if(clicked==true){
+            //console.log("changed2");
+           return comput();
+          }
+        }
+      }
+    }
+    }
+    
+    const weight= [
+        [100, -20, 10, 5, 5, 10, -20, 100],
+        [-20, -50, -2, -2, -2, -2, -50, -20],
+        [10,  -2, 0, 0, 0, 0, -2, 10],
+        [5,  -2, 0, 0, 0, 0, -2, 5],
+        [5,  -2, 0, 0, 0, 0, -2, 5],
+        [10,  -2, 0, 0, 0, 0, -2, 10],
+        [-20, -50, -2, -2, -2, -2, -50, -20],
+        [100, -20, 10, 5, 5, 10, -20, 100],
+    ];
+    
+    const comput=function(){
+    
+    let img = field.map(row => row.slice());
+    let finalscore=[];
+    let place=[];
+    for(let i=0;i<8;i++){
+      if (!finalscore[i]) finalscore[i] = [];
+     for(let k=0;k<8;k++){
+       computing=true;
+       put(i,k,img);
+       if(reversible==true){
+         //console.log("ok");
+        let score=0;
+         //console.log("hoge");
+        for(let h=0;h<8;h++){
+         for(let j=0;j<8;j++){
+          if(img[h][j]==me){
+           score+=(weight[h][j]);
+          }
+          if(img[h][j]==(me+1)%2){
+           score-=(weight[h][j]);
+          }
+         }
+        }
+        finalscore[i][k]=score;
+       }else{
+         finalscore[i][k]=null;
+       }
+       
+      
+       
+     }
+    }
+    //console.log(finalscore);
+    let maxscore=null;
+    for(let i=0;i<8;i++){
+     for(let k=0;k<8;k++){
+      const score1=finalscore[i][k];
+      if(score1!==null&&(maxscore==null || maxscore<score1)){
+        maxscore=score1;
+        place=[i,k];
+      }
+     }
+    }
+      if(maxscore!==null){
+       clicked=false;
+        //console.log(computing);
+        computing=false;
+       put(place[0],place[1],field);
+      }else{
+       console.log("comは詰みました。");
+      }
+    };
+    
+    
+  </script>
+</body>
+</html>
